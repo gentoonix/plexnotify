@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlexNotify</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #181b24;
+    --surface2: #1e2230;
+    --border: #2a2f42;
+    --accent: #e5a00d;
+    --accent-dim: rgba(229,160,13,0.12);
+    --text: #e2e4ed;
+    --muted: #6b7280;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --radius: 8px;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* Layout */
+  .app { display: flex; height: 100vh; overflow: hidden; }
+
+  .sidebar {
+    width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  .logo {
+    padding: 20px 16px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 28px; height: 28px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+
+  .logo-text { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+  .logo-sub { font-size: 10px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+  nav { padding: 12px 8px; flex: 1; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: var(--accent-dim); color: var(--accent); }
+  .nav-icon { font-size: 15px; width: 18px; text-align: center; }
+
+  .main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+  .topbar {
+    padding: 16px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface);
+    position: sticky; top: 0; z-index: 10;
+  }
+
+  .page-title { font-size: 16px; font-weight: 600; }
+  .page-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .content { padding: 24px 28px; flex: 1; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .card-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+
+  /* Forms */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .form-full { grid-column: 1 / -1; }
+
+  label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 5px; }
+
+  input, select, textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 8px 10px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 120px; }
+  select option { background: var(--surface2); }
+
+  .form-row { margin-bottom: 12px; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #f0b020; }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text); }
+
+  .btn-danger { background: transparent; color: var(--danger); border: 1px solid transparent; }
+  .btn-danger:hover { background: rgba(239,68,68,0.1); }
+
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+  /* Server/Account list items */
+  .item-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  .item-info { display: flex; flex-direction: column; gap: 2px; }
+  .item-name { font-size: 13px; font-weight: 500; }
+  .item-detail { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .item-actions { display: flex; align-items: center; gap: 6px; }
+
+  .badge {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+
+  .badge-gmail { background: rgba(66,133,244,0.15); color: #4285f4; }
+  .badge-smtp { background: rgba(107,114,128,0.2); color: var(--muted); }
+
+  /* User checklist */
+  .user-list {
+    display: flex; flex-direction: column; gap: 4px;
+    max-height: 280px; overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    background: var(--bg);
+  }
+
+  .user-check {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+
+  .user-check:hover { background: var(--surface2); }
+
+  .user-check input[type=checkbox] {
+    width: 14px; height: 14px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .user-email { font-size: 12px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .user-name { font-size: 13px; font-weight: 500; }
+
+  /* Select all bar */
+  .select-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px;
+    padding: 0 2px;
+  }
+
+  .select-count { font-size: 12px; color: var(--muted); }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-size: 13px;
+    display: flex; align-items: center; gap: 10px;
+    animation: slideIn 0.2s ease;
+    z-index: 100;
+    max-width: 320px;
+  }
+
+  .toast.success { border-color: var(--success); }
+  .toast.error { border-color: var(--danger); }
+
+  @keyframes slideIn {
+    from { transform: translateY(10px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  /* Empty state */
+  .empty {
+    text-align: center; padding: 40px 20px; color: var(--muted);
+    font-size: 13px;
+  }
+
+  .empty-icon { font-size: 28px; margin-bottom: 8px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; }
+
+  .tab {
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px; font-weight: 500;
+    cursor: pointer;
+    color: var(--muted);
+    border: 1px solid transparent;
+    transition: all 0.15s;
+  }
+
+  .tab.active { background: var(--accent-dim); color: var(--accent); border-color: rgba(229,160,13,0.3); }
+  .tab:hover:not(.active) { color: var(--text); background: var(--surface2); }
+
+  /* Status dot */
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+  .dot-green { background: var(--success); }
+  .dot-red { background: var(--danger); }
+
+  .hidden { display: none !important; }
+
+  /* Compose section */
+  .compose-layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
+
+  @media (max-width: 900px) {
+    .compose-layout { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+
+  .section-label {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); margin-bottom: 10px;
+  }
+
+  .char-count { font-size: 11px; color: var(--muted); text-align: right; margin-top: 4px; }
+
+  input[type=checkbox].toggle { width: auto; }
+
+  .inline-row { display: flex; align-items: center; gap: 8px; }
+  .inline-row label { margin: 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">📡</div>
+      <div>
+        <div class="logo-text">PlexNotify</div>
+        <div class="logo-sub">v1.0.0</div>
+      </div>
+    </div>
+    <nav>
+      <div class="nav-item active" onclick="showPage('compose')" id="nav-compose">
+        <span class="nav-icon">✉️</span> Compose
+      </div>
+      <div class="nav-item" onclick="showPage('servers')" id="nav-servers">
+        <span class="nav-icon">🖥️</span> Servers
+      </div>
+      <div class="nav-item" onclick="showPage('email')" id="nav-email">
+        <span class="nav-icon">⚙️</span> Email Accounts
+      </div>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+
+    <!-- Compose Page -->
+    <div id="page-compose">
+      <div class="topbar">
+        <div>
+          <div class="page-title">Compose</div>
+          <div class="page-sub">Send a message to your Plex users</div>
+        </div>
+        <button class="btn btn-primary" onclick="sendEmail()" id="send-btn">
+          ✉️ Send
+        </button>
+      </div>
+      <div class="content">
+        <div class="compose-layout">
+
+          <!-- Left: recipients -->
+          <div>
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Recipients</div>
+              </div>
+              <div class="form-row">
+                <label>Tautulli Server</label>
+                <select id="compose-server" onchange="loadUsers()">
+                  <option value="">— Select a server —</option>
+                </select>
+              </div>
+              <div id="user-section" class="hidden">
+                <div class="select-bar">
+                  <span class="select-count" id="select-count">0 selected</span>
+                  <div style="display:flex;gap:6px">
+                    <button class="btn btn-ghost btn-sm" onclick="selectAll()">All</button>
+                    <button class="btn btn-ghost btn-sm" onclick="selectNone()">None</button>
+                  </div>
+                </div>
+                <div class="user-list" id="user-list"></div>
+              </div>
+              <div id="user-loading" class="empty hidden">Loading users…</div>
+              <div id="user-empty" class="empty hidden">
+                <div class="empty-icon">👥</div>
+                No users with email addresses found.
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: compose -->
+          <div>
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Message</div>
+              </div>
+              <div class="form-row">
+                <label>Send From</label>
+                <select id="compose-account">
+                  <option value="">— Select an email account —</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label>Subject</label>
+                <input type="text" id="compose-subject" placeholder="e.g. Server maintenance Saturday night" maxlength="200">
+              </div>
+              <div class="form-row">
+                <label>Message</label>
+                <textarea id="compose-body" placeholder="Write your message here…" oninput="updateCharCount()"></textarea>
+                <div class="char-count"><span id="char-count">0</span> characters</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Servers Page -->
+    <div id="page-servers" class="hidden">
+      <div class="topbar">
+        <div>
+          <div class="page-title">Tautulli Servers</div>
+          <div class="page-sub">Up to 5 servers supported</div>
+        </div>
+        <button class="btn btn-primary" onclick="showAddServer()">+ Add Server</button>
+      </div>
+      <div class="content">
+
+        <!-- Add form -->
+        <div class="card hidden" id="add-server-form">
+          <div class="card-header">
+            <div class="card-title">Add Server</div>
+            <button class="btn btn-ghost btn-sm" onclick="hideAddServer()">Cancel</button>
+          </div>
+          <div class="form-grid">
+            <div class="form-row">
+              <label>Display Name</label>
+              <input type="text" id="srv-name" placeholder="My Plex Server">
+            </div>
+            <div class="form-row">
+              <label>Tautulli URL</label>
+              <input type="text" id="srv-url" placeholder="http://192.168.1.100:8181">
+            </div>
+            <div class="form-row form-full">
+              <label>API Key</label>
+              <input type="password" id="srv-key" placeholder="Tautulli API key">
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn btn-ghost" onclick="testServer()">Test Connection</button>
+            <button class="btn btn-primary" onclick="addServer()">Save Server</button>
+          </div>
+          <div id="test-result" style="margin-top:10px;font-size:12px;"></div>
+        </div>
+
+        <!-- Server list -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Saved Servers</div>
+          </div>
+          <div class="item-list" id="server-list">
+            <div class="empty">
+              <div class="empty-icon">🖥️</div>
+              No servers added yet.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Email Accounts Page -->
+    <div id="page-email" class="hidden">
+      <div class="topbar">
+        <div>
+          <div class="page-title">Email Accounts</div>
+          <div class="page-sub">Up to 3 accounts supported</div>
+        </div>
+        <button class="btn btn-primary" onclick="showAddEmail()">+ Add Account</button>
+      </div>
+      <div class="content">
+
+        <!-- Add form -->
+        <div class="card hidden" id="add-email-form">
+          <div class="card-header">
+            <div class="card-title">Add Email Account</div>
+            <button class="btn btn-ghost btn-sm" onclick="hideAddEmail()">Cancel</button>
+          </div>
+          <div class="tabs">
+            <div class="tab active" onclick="switchEmailTab('smtp')" id="tab-smtp">SMTP</div>
+            <div class="tab" onclick="switchEmailTab('gmail')" id="tab-gmail">Gmail OAuth</div>
+          </div>
+
+          <!-- SMTP form -->
+          <div id="smtp-form">
+            <div class="form-grid">
+              <div class="form-row">
+                <label>Account Name</label>
+                <input type="text" id="smtp-name" placeholder="My Gmail">
+              </div>
+              <div class="form-row">
+                <label>From Address</label>
+                <input type="email" id="smtp-email" placeholder="you@gmail.com">
+              </div>
+              <div class="form-row">
+                <label>SMTP Host</label>
+                <input type="text" id="smtp-host" placeholder="smtp.gmail.com">
+              </div>
+              <div class="form-row">
+                <label>SMTP Port</label>
+                <input type="number" id="smtp-port" value="587">
+              </div>
+              <div class="form-row">
+                <label>Username</label>
+                <input type="text" id="smtp-user" placeholder="you@gmail.com">
+              </div>
+              <div class="form-row">
+                <label>Password / App Password</label>
+                <input type="password" id="smtp-pass" placeholder="••••••••••••">
+              </div>
+              <div class="form-row form-full">
+                <div class="inline-row">
+                  <input type="checkbox" class="toggle" id="smtp-tls" checked>
+                  <label for="smtp-tls">Use STARTTLS (recommended)</label>
+                </div>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="addSmtp()" style="margin-top:8px">Save Account</button>
+          </div>
+
+          <!-- Gmail OAuth form -->
+          <div id="gmail-form" class="hidden">
+            <div style="background:var(--accent-dim);border:1px solid rgba(229,160,13,0.25);border-radius:6px;padding:12px;margin-bottom:14px;font-size:12px;color:var(--text);line-height:1.6">
+              <strong>Gmail OAuth setup:</strong> You'll need a Google Cloud project with Gmail API enabled.
+              Generate an OAuth token and paste it below. For a simpler option, use SMTP with a Gmail App Password instead.
+            </div>
+            <div class="form-grid">
+              <div class="form-row">
+                <label>Account Name</label>
+                <input type="text" id="gmail-name" placeholder="My Gmail">
+              </div>
+              <div class="form-row">
+                <label>Gmail Address</label>
+                <input type="email" id="gmail-email" placeholder="you@gmail.com">
+              </div>
+              <div class="form-row form-full">
+                <label>Access Token</label>
+                <input type="password" id="gmail-token" placeholder="OAuth access token">
+              </div>
+              <div class="form-row form-full">
+                <label>Refresh Token</label>
+                <input type="password" id="gmail-refresh" placeholder="OAuth refresh token">
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="addGmail()" style="margin-top:8px">Save Account</button>
+          </div>
+        </div>
+
+        <!-- Account list -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Saved Accounts</div>
+          </div>
+          <div class="item-list" id="email-list">
+            <div class="empty">
+              <div class="empty-icon">📬</div>
+              No email accounts added yet.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast hidden"></div>
+
+<script>
+const API = '';
+let servers = [], accounts = [], users = [];
+let emailTab = 'smtp';
+
+// ── Navigation ──────────────────────────────────────────────
+function showPage(page) {
+  ['compose','servers','email'].forEach(p => {
+    document.getElementById(`page-${p}`).classList.toggle('hidden', p !== page);
+    document.getElementById(`nav-${p}`).classList.toggle('active', p === page);
+  });
+  if (page === 'servers') loadServers();
+  if (page === 'email') loadAccounts();
+  if (page === 'compose') populateComposeSelects();
+}
+
+// ── Toast ────────────────────────────────────────────────────
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = (type === 'success' ? '✅ ' : '❌ ') + msg;
+  el.className = `toast ${type}`;
+  setTimeout(() => el.classList.add('hidden'), 3500);
+}
+
+// ── Servers ──────────────────────────────────────────────────
+async function loadServers() {
+  const res = await fetch(`${API}/api/servers/`);
+  servers = await res.json();
+  renderServers();
+}
+
+function renderServers() {
+  const el = document.getElementById('server-list');
+  if (!servers.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">🖥️</div>No servers added yet.</div>';
+    return;
+  }
+  el.innerHTML = servers.map(s => `
+    <div class="item">
+      <div class="item-info">
+        <div class="item-name">${esc(s.name)}</div>
+        <div class="item-detail">${esc(s.url)}</div>
+      </div>
+      <div class="item-actions">
+        <button class="btn btn-danger btn-sm" onclick="deleteServer(${s.id})">Remove</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function showAddServer() { document.getElementById('add-server-form').classList.remove('hidden'); }
+function hideAddServer() { document.getElementById('add-server-form').classList.add('hidden'); document.getElementById('test-result').textContent = ''; }
+
+async function testServer() {
+  const url = document.getElementById('srv-url').value.trim();
+  const key = document.getElementById('srv-key').value.trim();
+  const name = document.getElementById('srv-name').value.trim() || 'temp';
+  const el = document.getElementById('test-result');
+  el.textContent = 'Testing…';
+
+  // Temporarily save, test, then remove
+  try {
+    const add = await fetch(`${API}/api/servers/`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name, url, api_key: key}) });
+    const added = await add.json();
+    if (!add.ok) { el.textContent = '❌ ' + (added.detail || 'Failed'); return; }
+    const test = await fetch(`${API}/api/servers/${added.id}/test`, { method:'POST' });
+    const data = await test.json();
+    await fetch(`${API}/api/servers/${added.id}`, { method:'DELETE' });
+    if (test.ok) el.innerHTML = `<span style="color:var(--success)">✅ Connected — ${esc(data.server)}</span>`;
+    else el.innerHTML = `<span style="color:var(--danger)">❌ ${esc(data.detail)}</span>`;
+  } catch(e) { el.textContent = '❌ ' + e.message; }
+}
+
+async function addServer() {
+  const name = document.getElementById('srv-name').value.trim();
+  const url  = document.getElementById('srv-url').value.trim();
+  const key  = document.getElementById('srv-key').value.trim();
+  if (!name || !url || !key) { toast('Fill in all fields', 'error'); return; }
+  const res = await fetch(`${API}/api/servers/`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name, url, api_key: key}) });
+  const data = await res.json();
+  if (!res.ok) { toast(data.detail || 'Failed to save', 'error'); return; }
+  toast(`Server "${name}" saved`);
+  hideAddServer();
+  ['srv-name','srv-url','srv-key'].forEach(id => document.getElementById(id).value = '');
+  loadServers();
+}
+
+async function deleteServer(id) {
+  if (!confirm('Remove this server?')) return;
+  await fetch(`${API}/api/servers/${id}`, { method:'DELETE' });
+  loadServers();
+}
+
+// ── Email Accounts ───────────────────────────────────────────
+async function loadAccounts() {
+  const res = await fetch(`${API}/api/email/`);
+  accounts = await res.json();
+  renderAccounts();
+}
+
+function renderAccounts() {
+  const el = document.getElementById('email-list');
+  if (!accounts.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📬</div>No email accounts added yet.</div>';
+    return;
+  }
+  el.innerHTML = accounts.map(a => `
+    <div class="item">
+      <div class="item-info">
+        <div class="item-name">${esc(a.name)} <span class="badge badge-${a.provider}">${a.provider}</span></div>
+        <div class="item-detail">${esc(a.email_address)}${a.smtp_host ? ' · ' + esc(a.smtp_host) + ':' + a.smtp_port : ''}</div>
+      </div>
+      <div class="item-actions">
+        <button class="btn btn-danger btn-sm" onclick="deleteAccount(${a.id})">Remove</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function showAddEmail() { document.getElementById('add-email-form').classList.remove('hidden'); }
+function hideAddEmail() { document.getElementById('add-email-form').classList.add('hidden'); }
+
+function switchEmailTab(tab) {
+  emailTab = tab;
+  document.getElementById('smtp-form').classList.toggle('hidden', tab !== 'smtp');
+  document.getElementById('gmail-form').classList.toggle('hidden', tab !== 'gmail');
+  document.getElementById('tab-smtp').classList.toggle('active', tab === 'smtp');
+  document.getElementById('tab-gmail').classList.toggle('active', tab === 'gmail');
+}
+
+async function addSmtp() {
+  const body = {
+    name: document.getElementById('smtp-name').value.trim(),
+    email_address: document.getElementById('smtp-email').value.trim(),
+    smtp_host: document.getElementById('smtp-host').value.trim(),
+    smtp_port: parseInt(document.getElementById('smtp-port').value),
+    smtp_user: document.getElementById('smtp-user').value.trim(),
+    smtp_password: document.getElementById('smtp-pass').value,
+    smtp_use_tls: document.getElementById('smtp-tls').checked,
+  };
+  if (!body.name || !body.email_address || !body.smtp_host || !body.smtp_user || !body.smtp_password) {
+    toast('Fill in all fields', 'error'); return;
+  }
+  const res = await fetch(`${API}/api/email/smtp`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) { toast(data.detail || 'Failed', 'error'); return; }
+  toast('Email account saved');
+  hideAddEmail();
+  loadAccounts();
+}
+
+async function addGmail() {
+  const body = {
+    name: document.getElementById('gmail-name').value.trim(),
+    email_address: document.getElementById('gmail-email').value.trim(),
+    oauth_token: document.getElementById('gmail-token').value.trim(),
+    oauth_refresh_token: document.getElementById('gmail-refresh').value.trim(),
+  };
+  if (!body.name || !body.email_address || !body.oauth_token || !body.oauth_refresh_token) {
+    toast('Fill in all fields', 'error'); return;
+  }
+  const res = await fetch(`${API}/api/email/gmail`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) { toast(data.detail || 'Failed', 'error'); return; }
+  toast('Gmail account saved');
+  hideAddEmail();
+  loadAccounts();
+}
+
+async function deleteAccount(id) {
+  if (!confirm('Remove this email account?')) return;
+  await fetch(`${API}/api/email/${id}`, { method:'DELETE' });
+  loadAccounts();
+}
+
+// ── Compose ──────────────────────────────────────────────────
+async function populateComposeSelects() {
+  const [srvRes, accRes] = await Promise.all([
+    fetch(`${API}/api/servers/`),
+    fetch(`${API}/api/email/`),
+  ]);
+  servers = await srvRes.json();
+  accounts = await accRes.json();
+
+  const srvSel = document.getElementById('compose-server');
+  srvSel.innerHTML = '<option value="">— Select a server —</option>' +
+    servers.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+
+  const accSel = document.getElementById('compose-account');
+  accSel.innerHTML = '<option value="">— Select an email account —</option>' +
+    accounts.map(a => `<option value="${a.id}">${esc(a.name)} (${esc(a.email_address)})</option>`).join('');
+}
+
+async function loadUsers() {
+  const id = document.getElementById('compose-server').value;
+  document.getElementById('user-section').classList.add('hidden');
+  document.getElementById('user-empty').classList.add('hidden');
+  document.getElementById('user-loading').classList.add('hidden');
+
+  if (!id) return;
+  document.getElementById('user-loading').classList.remove('hidden');
+
+  try {
+    const res = await fetch(`${API}/api/servers/${id}/users`);
+    users = await res.json();
+  } catch(e) {
+    toast('Failed to load users', 'error');
+    document.getElementById('user-loading').classList.add('hidden');
+    return;
+  }
+
+  document.getElementById('user-loading').classList.add('hidden');
+
+  if (!users.length) {
+    document.getElementById('user-empty').classList.remove('hidden');
+    return;
+  }
+
+  renderUsers();
+  document.getElementById('user-section').classList.remove('hidden');
+  updateSelectCount();
+}
+
+function renderUsers() {
+  const el = document.getElementById('user-list');
+  el.innerHTML = users.map((u, i) => `
+    <label class="user-check">
+      <input type="checkbox" data-i="${i}" checked onchange="updateSelectCount()">
+      <div>
+        <div class="user-name">${esc(u.username)}</div>
+        <div class="user-email">${esc(u.email)}</div>
+      </div>
+    </label>
+  `).join('');
+}
+
+function updateSelectCount() {
+  const checked = document.querySelectorAll('#user-list input[type=checkbox]:checked').length;
+  document.getElementById('select-count').textContent = `${checked} selected`;
+}
+
+function selectAll() {
+  document.querySelectorAll('#user-list input[type=checkbox]').forEach(c => c.checked = true);
+  updateSelectCount();
+}
+
+function selectNone() {
+  document.querySelectorAll('#user-list input[type=checkbox]').forEach(c => c.checked = false);
+  updateSelectCount();
+}
+
+function updateCharCount() {
+  const len = document.getElementById('compose-body').value.length;
+  document.getElementById('char-count').textContent = len;
+}
+
+async function sendEmail() {
+  const accountId = parseInt(document.getElementById('compose-account').value);
+  const subject = document.getElementById('compose-subject').value.trim();
+  const body = document.getElementById('compose-body').value.trim();
+
+  if (!accountId) { toast('Select an email account', 'error'); return; }
+  if (!subject) { toast('Subject is required', 'error'); return; }
+  if (!body) { toast('Message body is required', 'error'); return; }
+
+  const checked = [...document.querySelectorAll('#user-list input[type=checkbox]:checked')];
+  if (!checked.length) { toast('Select at least one recipient', 'error'); return; }
+
+  const recipients = checked.map(c => users[parseInt(c.dataset.i)].email);
+
+  const btn = document.getElementById('send-btn');
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+
+  try {
+    const res = await fetch(`${API}/api/notify/send`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ account_id: accountId, recipients, subject, body })
+    });
+    const data = await res.json();
+    if (!res.ok) { toast(data.detail || 'Send failed', 'error'); return; }
+    toast(`Sent to ${data.sent_to} recipient${data.sent_to !== 1 ? 's' : ''}`);
+    document.getElementById('compose-subject').value = '';
+    document.getElementById('compose-body').value = '';
+    document.getElementById('char-count').textContent = '0';
+  } catch(e) {
+    toast('Network error', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '✉️ Send';
+  }
+}
+
+function esc(str) {
+  return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Init
+populateComposeSelects();
+</script>
+</body>
+</html>

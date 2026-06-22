@@ -1,0 +1,10 @@
+services:
+  plexnotify:
+    image: gentoonix/plexnotify:latest
+    # build: .   # uncomment to build locally instead
+    container_name: plexnotify
+    restart: unless-stopped
+    ports:
+      - "8082:8080"
+    volumes:
+      - ./data:/app/data
